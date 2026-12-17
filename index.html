@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>مفتاح · Key Room</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:dark;--ground:#0e1114;--tile:#161b1f;--line:#2c3438;--ink:#f1f6f7;--muted:#9dafb5;--accent:#e9c46a;--deep:#241f14;--rose:#ff8b9d;--font:'IBM Plex Sans',system-ui,sans-serif;--mono:ui-monospace,'Roboto Mono',monospace}
+:root[lang=ar]{--font:'IBM Plex Sans Arabic',Tahoma,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse 90% 260px at 50% -60px,#1d2327 0,var(--ground) 96%);color:var(--ink);font:15px/1.35 var(--font);min-width:280px;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer;color:var(--ink);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button svg{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+h1,h2,p{margin:0}
+.shell{max-width:620px;margin:auto;padding:14px 15px max(12px,env(safe-area-inset-bottom));display:grid;gap:11px}
+.head,.identity,.head-actions,.song-top,.song-info,.song-actions,.chords-top,.chords-actions,.shift-row{display:flex;align-items:center;gap:9px}
+.head{justify-content:space-between}
+.identity{justify-content:flex-start;min-width:0}
+h1{font-size:22px;line-height:1.1;letter-spacing:-.02em}
+h2{font-size:15px;font-weight:600;line-height:1.2}
+.mark{width:44px;height:44px;border-radius:14px;background:#26221a;color:var(--accent);display:grid;place-items:center;border:1px solid #4a4130;flex:none}
+.mark svg{width:24px;height:24px}
+.live{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;margin-top:3px}
+.dot{width:6px;height:6px;background:var(--accent);border-radius:50%;box-shadow:0 0 9px #e9c46a66;flex:none}
+.icon-button,.lang{background:#1a2024;border:1px solid var(--line);border-radius:12px;display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:42px;flex:none}
+.lang{padding-inline:9px;color:var(--accent);font-weight:600;font-size:13px}
+.icon-button.big{min-width:46px;height:46px}
+.icon-button:active{background:#222a2f}
+.song,.result,.chords{background:linear-gradient(155deg,#1a2126,var(--tile) 55%);border:1px solid var(--line);border-radius:17px}
+.song{padding:10px 11px}
+.song-info{min-width:0;flex:1}
+.song-info>div:last-child{min-width:0}
+.song-mark{width:31px;height:31px;border-radius:9px;color:var(--accent);background:#2a2519;display:grid;place-items:center;flex:none}
+.song-mark svg{width:17px;height:17px}
+.song-info p{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.song-actions{flex:none}
+.song-actions .icon-button{height:39px;min-width:39px;border-radius:11px}
+.song-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;padding-top:6px;border-top:1px solid #232a2e;font:11px var(--mono);color:var(--muted);min-height:18px}
+.song-meta span:empty{display:none}
+.result{display:grid;grid-template-columns:1fr 1fr;padding:11px 4px}
+.stat{padding-inline:10px;min-width:0}
+.stat+.stat{border-inline-start:1px solid #232a2e}
+.micro{color:var(--muted);font-size:10.5px;letter-spacing:.09em;font-weight:600;text-transform:uppercase;display:block}
+.stat-value{font:600 27px/1.15 var(--mono);color:var(--accent);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.stat-value.small{font-size:19px;line-height:1.45}
+.stat-note{font-size:11px;color:var(--muted);margin-top:3px;min-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chords{padding:10px 11px 9px;display:grid;gap:8px}
+.chords-top{justify-content:space-between}
+.chords-actions{gap:6px}
+.strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-height:52px;padding-bottom:2px;scroll-behavior:smooth}
+.strip::-webkit-scrollbar{display:none}
+.strip p{color:var(--muted);font-size:12px;align-self:center;margin:auto}
+.chip{border:1px solid #333b40;background:#1c2328;border-radius:10px;padding:6px 9px;min-width:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex:0 0 auto;transition:background .15s,border-color .15s}
+.chip b{font:600 15px/1.1 var(--mono);direction:ltr;unicode-bidi:isolate}
+.chip s{text-decoration:none;font:10px/1 var(--mono);color:var(--muted);direction:ltr}
+.chip.on{background:#3a3115;border-color:#8d7430}
+.chip.on b{color:#ffe6a8}
+.chip.nc b{color:#6d7d84}
+.progress{height:3px;border-radius:2px;background:#242b2f;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#a98c3f,var(--accent));transition:width .2s linear}
+.shift-row{justify-content:flex-start;gap:7px;padding-top:1px}
+.shift-row .micro{margin:0}
+.shift-row .icon-button{height:34px;min-width:34px;border-radius:10px;font-size:17px;font-weight:600}
+.shift-row output{font:600 14px var(--mono);color:var(--accent);min-width:22px;text-align:center;direction:ltr}
+.shift-key{font:11px var(--mono);color:var(--muted);margin-inline-start:auto;direction:ltr;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foot{min-height:17px;padding-inline:2px;font-size:12px;color:var(--muted)}
+.foot [data-error=true]{color:var(--rose)}
+.foot [data-error=false]{color:#d8cba6}
+dialog{color:var(--ink);background:#1a2024;border:1px solid var(--line);border-radius:18px;width:min(92vw,460px);padding:0}
+dialog::backdrop{background:#06080abc}
+.dialog-area{padding:16px}
+.dialog-area p{color:var(--muted);white-space:pre-line;margin-top:10px;font-size:13px}
+.dialog-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.dialog-actions button{padding-inline:14px;height:40px;border-radius:11px;border:1px solid var(--line);background:#1a2024}
+.dialog-actions .primary{background:var(--accent);border-color:var(--accent);color:#241c07;font-weight:600}
+dialog textarea{width:100%;min-height:150px;margin-top:10px;background:#12181b;color:var(--ink);border:1px solid var(--line);border-radius:11px;font:12px/1.5 var(--mono);padding:9px;direction:ltr;resize:vertical}
+[hidden]{display:none!important}
+@media(max-width:350px){.shell{padding-inline:10px;gap:9px}.stat-value{font-size:23px}.stat-value.small{font-size:17px}h1{font-size:20px}}
+@media(max-height:700px){.shell{gap:8px;padding-top:10px}.strip{min-height:46px}.chip{padding:5px 8px}.stat-value{font-size:24px}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="head">
+    <div class="identity">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="8.5" cy="15.5" r="3.5"/><circle cx="17.5" cy="12.5" r="3"/><path d="M12 15.5V3.5l5.5-1v9"/></svg>
+      </div>
+      <div>
+        <h1 data-t="name">مفتاح</h1>
+        <div class="live"><i class="dot"></i><span data-t="offline">مفيش حاجة بتترفع</span></div>
+      </div>
+    </div>
+    <div class="head-actions">
+      <button id="language" class="lang" type="button" aria-label="Language">EN</button>
+    </div>
+  </header>
+
+  <section class="song" aria-labelledby="song-title">
+    <div class="song-top">
+      <div class="song-info">
+        <div class="song-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+        </div>
+        <div>
+          <h2 id="song-title" data-t="song">الأغنية</h2>
+          <p id="song-name" data-t="songEmpty">لسه ما اخترتش حاجة</p>
+        </div>
+      </div>
+      <div class="song-actions">
+        <button id="again" class="icon-button" type="button" hidden aria-label="Another part" title="">
+          <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 5v6h-6"/></svg>
+        </button>
+        <button id="pick" class="icon-button" type="button" aria-label="Pick a song">
+          <svg viewBox="0 0 24 24"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        </button>
+      </div>
+    </div>
+    <input type="file" id="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.webm" hidden>
+    <div class="song-meta"><span id="song-part" dir="ltr"></span><span id="song-time" dir="ltr"></span></div>
+  </section>
+
+  <section class="result" aria-label="Result">
+    <div class="stat">
+      <span class="micro" data-t="keyLabel">المقام</span>
+      <div id="key-value" class="stat-value small" dir="ltr">—</div>
+      <div id="key-note" class="stat-note"></div>
+    </div>
+    <div class="stat">
+      <span class="micro" data-t="bpmLabel">السرعة</span>
+      <div id="bpm-value" class="stat-value" dir="ltr">—</div>
+      <div id="bpm-note" class="stat-note"></div>
+    </div>
+  </section>
+
+  <section class="chords" aria-labelledby="chords-title">
+    <div class="chords-top">
+      <div>
+        <span class="micro" data-t="chordsLabel">الكوردات</span>
+        <h2 id="chords-title">—</h2>
+      </div>
+      <div class="chords-actions">
+        <button id="play" class="icon-button big" type="button" disabled aria-label="Play">
+          <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
+        </button>
+        <button id="copy" class="icon-button" type="button" disabled aria-label="Copy chords">
+          <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4H6a2 2 0 0 0-2 2v7.5A1.5 1.5 0 0 0 5.5 15"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="strip" id="strip" dir="ltr"><p data-t="emptyHint">اختار أغنية الأول</p></div>
+    <div class="progress" dir="ltr"><i id="bar"></i></div>
+    <div class="shift-row">
+      <span class="micro" data-t="shiftLabel">نقل</span>
+      <button id="down" class="icon-button" type="button" disabled aria-label="Down">−</button>
+      <output id="shift" dir="ltr">0</output>
+      <button id="up" class="icon-button" type="button" disabled aria-label="Up">+</button>
+      <span id="shift-key" class="shift-key"></span>
+    </div>
+  </section>
+
+  <div class="foot" aria-live="polite"><p id="status"></p></div>
+</main>
+<audio id="audio" hidden preload="metadata"></audio>
+
+<dialog id="chart-dialog">
+  <div class="dialog-area">
+    <h2 data-t="chartTitle">الكوردات</h2>
+    <textarea id="chart-text" readonly dir="ltr"></textarea>
+    <div class="dialog-actions">
+      <button type="button" id="chart-close" data-t="close">قفل</button>
+      <button type="button" id="chart-copy" class="primary" data-t="copyButton">انسخ</button>
+    </div>
+  </div>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
