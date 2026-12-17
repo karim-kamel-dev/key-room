@@ -40,16 +40,18 @@ do is written below instead of hidden.
 
 ## How it works
 
-The page is static: `index.html`, `app.js`, `worker.js` and the analysis build of
-[libsonare](https://github.com/libraz/libsonare) (`lib/`, Apache-2.0, WebAssembly,
-about 471 KB gzipped). Audio is decoded once at 22.05 kHz, a 45-second window is mixed
-to mono, and the analysis runs in a worker so the page stays responsive.
+The page is static: `index.html`, `app.js`, `worker.js`, and the analysis build of
+[libsonare](https://github.com/libraz/libsonare) — `analysis.js`, `sonare-analysis.js` and
+`sonare-analysis.wasm`, Apache-2.0, about 471 KB gzipped. Audio is decoded once at 22.05 kHz,
+a 45-second window is mixed to mono, and the analysis runs in a worker so the page stays
+responsive.
 
 - `app.js` — decoding, the window, the chord row, transposition, playback, the chart.
 - `worker.js` — runs libsonare's `analyze()` off the main thread.
-- `lib/` — libsonare's analysis entry: the JS glue and `sonare-analysis.wasm`.
+- `analysis.js`, `sonare-analysis.js`, `sonare-analysis.wasm` — libsonare's analysis entry,
+  unmodified, kept at the root so the WASM glue finds its binary next to itself.
 
 ## Licence
 
-MIT for this page. libsonare is Apache-2.0; its licence and notice are in
-`lib/`. The interface font is IBM Plex Sans / IBM Plex Sans Arabic (SIL OFL).
+MIT for this page. libsonare is Apache-2.0; its licence and notice are `LICENSE-libsonare`
+and `NOTICE-libsonare`. The interface font is IBM Plex Sans / IBM Plex Sans Arabic (SIL OFL).

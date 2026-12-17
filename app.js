@@ -6,7 +6,7 @@ const DECODE_RATE = 22050;  // analysis resamples to 22.05 kHz anyway; decoding 
 
 const STR = {
   ar: {
-    name: 'مفتاح', offline: 'مفيش حاجة بتترفع', song: 'الأغنية', songEmpty: 'لسه ما اخترتش حاجة',
+    name: 'مفتاح', offline: 'مقام وكوردات أي أغنية', song: 'الأغنية', songEmpty: 'لسه ما اخترتش حاجة',
     keyLabel: 'المقام', bpmLabel: 'السرعة', chordsLabel: 'الكوردات', shiftLabel: 'نقل',
     emptyHint: 'اختار أغنية الأول', reading: 'بيقرا الملف…', analysing: 'بيحلّل…',
     pickFirst: 'اختار أغنية الأول.', decodeFail: 'الملف ده مش مقروء على التليفون. جرّب MP3 أو M4A أو WAV.',
@@ -18,7 +18,7 @@ const STR = {
     lowMem: 'الملف كبير على الذاكرة. جرّب ملف أقصر.'
   },
   en: {
-    name: 'Key Room', offline: 'nothing is uploaded', song: 'Song', songEmpty: 'No song picked yet',
+    name: 'Key Room', offline: 'the key and chords of any song', song: 'Song', songEmpty: 'No song picked yet',
     keyLabel: 'Key', bpmLabel: 'Tempo', chordsLabel: 'Chords', shiftLabel: 'Shift',
     emptyHint: 'Pick a song first', reading: 'Reading the file…', analysing: 'Analyzing…',
     pickFirst: 'Pick a song first.', decodeFail: 'This file will not decode on the phone. Try MP3, M4A or WAV.',
