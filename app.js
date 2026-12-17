@@ -196,7 +196,7 @@ async function run(startSec) {
     S.shift = 0;
     render();
     const total = ((performance.now() - started) / 1000).toFixed(1);
-    setStatus(t('part') + ' ' + fmt(S.start) + ' – ' + fmt(S.start + S.len) + ' · ' + total + t('second'), 'ok');
+    setStatus(t('part') + ' \u2066' + fmt(S.start) + '–' + fmt(S.start + S.len) + '\u2069 · ' + total + t('second'), 'ok');
   } catch (err) {
     const message = String((err && err.message) || err);
     const outOfMemory = /memory|allocat|RangeError/i.test(message);
@@ -246,14 +246,18 @@ function render() {
     const relative = r.key.mode === 'minor'
       ? NOTES[(r.key.root + 3) % 12] + ' major'
       : NOTES[(r.key.root + 9) % 12] + ' minor';
-    el.keyNote.textContent = t('near') + relative;
+    el.keyNote.textContent = t('near');
+    const span = document.createElement('span');
+    span.dir = 'ltr';
+    span.textContent = relative;
+    el.keyNote.append(span);
   } else {
     el.keyNote.textContent = '';
   }
 
   if (r.bpm) {
     el.bpmValue.textContent = String(Math.round(r.bpm));
-    el.bpmNote.textContent = [r.signature, (r.bpmConfidence ?? 1) < 0.4 ? t('unsure') : ''].filter(Boolean).join(' · ');
+    el.bpmNote.textContent = (r.bpmConfidence ?? 1) < 0.4 ? t('unsure') : '';
   } else {
     el.bpmValue.textContent = '—';
     el.bpmNote.textContent = t('noTempo');
@@ -269,7 +273,8 @@ function render() {
     chip.dataset.at = String(chord.startSec);
     const name = document.createElement('b');
     name.textContent = chordName(chord, S.shift);
-    const time = document.createElement('s');
+    const time = document.createElement('span');
+    time.className = 'ct';
     time.textContent = fmt(S.start + chord.startSec);
     chip.append(name, time);
     chip.style.flexGrow = String(Math.max(0.35, (chord.endSec - chord.startSec) / total));
@@ -352,8 +357,7 @@ function stop() {
 function chartText() {
   const r = S.result;
   if (!r) return '';
-  const beat = r.bpm ? 60 / r.bpm : 0;
-  const barSec = beat * (r.numerator || 4);
+  const barSec = r.bpm ? (60 / r.bpm) * 4 : 0;
   const parts = [];
   let lastBar = -1;
   for (const chord of r.chords) {
