@@ -182,6 +182,189 @@ async function run(startSec) {
     const secs = Math.round((performance.now() - started) / 1000);
     setStatus(t(S.result ? 'analysing' : 'reading') + ' ' + secs + t('second'));
   }, 500);
+   Analysis runs on libsonare's WebAssembly analysis entry (Apache-2.0). */
+
+const WINDOW_SEC = 45;      // how much of the song one pass reads
+const DECODE_RATE = 22050;  // analysis resamples to 22.05 kHz anyway; decoding there keeps memory low
+
+const STR = {
+  ar: {
+    name: 'مفتاح', offline: 'مفيش حاجة بتترفع', song: 'الأغنية', songEmpty: 'لسه ما اخترتش حاجة',
+    keyLabel: 'المقام', bpmLabel: 'السرعة', chordsLabel: 'الكوردات', shiftLabel: 'نقل',
+    emptyHint: 'اختار أغنية الأول', reading: 'بيقرا الملف…', analysing: 'بيحلّل…',
+    pickFirst: 'اختار أغنية الأول.', decodeFail: 'الملف ده مش مقروء على التليفون. جرّب MP3 أو M4A أو WAV.',
+    fail: 'التحليل ما كملش. جرّب أغنية تانية.', close: 'قفل', copyButton: 'انسخ',
+    chartTitle: 'الكوردات', copied: 'الكوردات اتنسخت.', copyFail: 'مش قادر أنسخ — الكوردات ظاهرة تحت.',
+    near: 'قريبة: ', unsure: 'مش قاطع', another: 'جزء تاني', whole: 'الأغنية كلها',
+    part: 'الجزء', second: 'ث', noTempo: 'مفيش إيقاع واضح', bar: 'بار', chordsCount: 'كورد',
+    again: 'اقرا جزء تاني من الأغنية', play: 'شغّل', pause: 'وقّف',
+    lowMem: 'الملف كبير على الذاكرة. جرّب ملف أقصر.'
+  },
+  en: {
+    name: 'Key Room', offline: 'nothing is uploaded', song: 'Song', songEmpty: 'No song picked yet',
+    keyLabel: 'Key', bpmLabel: 'Tempo', chordsLabel: 'Chords', shiftLabel: 'Shift',
+    emptyHint: 'Pick a song first', reading: 'Reading the file…', analysing: 'Analyzing…',
+    pickFirst: 'Pick a song first.', decodeFail: 'This file will not decode on the phone. Try MP3, M4A or WAV.',
+    fail: 'The analysis did not finish. Try another song.', close: 'Close', copyButton: 'Copy',
+    chartTitle: 'Chords', copied: 'Chord chart copied.', copyFail: 'Could not copy — the chords are on screen.',
+    near: 'close: ', unsure: 'not certain', another: 'Another part', whole: 'Whole song',
+    part: 'Part', second: 's', noTempo: 'no clear pulse', bar: 'bar', chordsCount: 'chords',
+    again: 'Read another part of the song', play: 'Play', pause: 'Pause',
+    lowMem: 'That file is too big for memory. Try a shorter one.'
+  }
+};
+
+const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const QUALITY = {
+  major: '', minor: 'm', diminished: 'dim', augmented: 'aug', dominant7: '7', major7: 'maj7',
+  minor7: 'm7', sus2: 'sus2', sus4: 'sus4', unknown: '', add9: 'add9', minorAdd9: 'madd9',
+  dim7: 'dim7', halfDim7: 'm7b5', major9: 'maj9', dominant9: '9', sus2Add4: 'sus24',
+  major6: '6', minor6: 'm6', minorMajor7: 'mMaj7', dominant7Sus4: '7sus4', dominant11: '11',
+  dominant13: '13', dominant7Flat9: '7b9', dominant7Sharp9: '7#9'
+};
+
+const S = { lang: 'ar', file: null, url: null, dur: 0, start: 0, len: 0, result: null, shift: 0, playing: false, busy: false };
+
+const $ = (id) => document.getElementById(id);
+const el = {
+  lang: $('language'), pick: $('pick'), again: $('again'), file: $('file'), songName: $('song-name'),
+  songPart: $('song-part'), songTime: $('song-time'), keyValue: $('key-value'), keyNote: $('key-note'),
+  bpmValue: $('bpm-value'), bpmNote: $('bpm-note'), chordsTitle: $('chords-title'), strip: $('strip'),
+  play: $('play'), copy: $('copy'), bar: $('bar'), down: $('down'), up: $('up'), shift: $('shift'),
+  shiftKey: $('shift-key'), status: $('status'), audio: $('audio'),
+  dialog: $('chart-dialog'), chartText: $('chart-text'), chartClose: $('chart-close'), chartCopy: $('chart-copy')
+};
+
+const t = (k) => STR[S.lang][k] || k;
+const fmt = (sec) => {
+  if (!isFinite(sec) || sec < 0) return '0:00';
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return m + ':' + String(s).padStart(2, '0');
+};
+
+function setStatus(text, kind) {
+  el.status.textContent = text || '';
+  el.status.dataset.error = kind === 'error' ? 'true' : 'false';
+}
+
+function applyLanguage() {
+  document.documentElement.lang = S.lang;
+  document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+  el.lang.textContent = S.lang === 'ar' ? 'EN' : 'ع';
+  for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
+  el.again.title = t('again');
+  el.play.setAttribute('aria-label', S.playing ? t('pause') : t('play'));
+  if (!S.result) {
+    el.songName.textContent = S.file ? S.file.name : t('songEmpty');
+    el.strip.innerHTML = '';
+    const p = document.createElement('p');
+    p.textContent = S.busy ? t('analysing') : t('emptyHint');
+    el.strip.append(p);
+    el.chordsTitle.textContent = '—';
+  } else {
+    render();
+  }
+  if (S.file && !S.result) el.songName.textContent = S.file.name;
+}
+
+/* ---------- analysis ---------- */
+
+let worker = null, workerBroken = false, pending = null, requestId = 0;
+
+function getWorker() {
+  if (worker || workerBroken) return worker;
+  try {
+    worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    worker.onmessage = (event) => {
+      const msg = event.data || {};
+      if (!pending || msg.id !== pending.id) return;
+      const done = pending;
+      pending = null;
+      if (msg.ok) done.resolve(msg.result); else done.reject(new Error(msg.error || 'analysis failed'));
+    };
+    worker.onerror = () => { workerBroken = true; if (pending) { pending.reject(new Error('worker failed')); pending = null; } };
+  } catch {
+    workerBroken = true;
+    worker = null;
+  }
+  return worker;
+}
+
+async function analyzeSamples(samples, sampleRate) {
+  const w = getWorker();
+  if (w) {
+    return new Promise((resolve, reject) => {
+      pending = { id: ++requestId, resolve, reject };
+      w.postMessage({ id: pending.id, samples, sampleRate }, [samples.buffer]);
+    });
+  }
+  const mod = await import('./analysis.js');
+  await mod.init();
+  return pack(mod.analyze({ samples, sampleRate }));
+}
+
+function pack(res) {
+  return {
+    key: { root: res.key.root, mode: res.key.mode, name: res.key.name, confidence: res.key.confidence },
+    bpm: res.bpm ?? null,
+    bpmConfidence: res.bpmConfidence ?? null,
+    signature: res.timeSignature ? res.timeSignature.numerator + '/' + res.timeSignature.denominator : null,
+    numerator: res.timeSignature ? res.timeSignature.numerator : 4,
+    tuningCents: res.tuningCents ?? 0,
+    chords: (res.chords || []).map((c) => ({
+      root: c.root, name: c.name, quality: c.quality, startSec: c.startSec, endSec: c.endSec,
+      roman: c.romanNumeral || '', confidence: c.confidence
+    }))
+  };
+}
+
+async function decodeWindow(file, startSec) {
+  const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const ctx = new Ctx(1, 1, DECODE_RATE);
+  const bytes = await file.arrayBuffer();
+  const buffer = await ctx.decodeAudioData(bytes);
+  const sr = buffer.sampleRate;
+  const start = Math.max(0, Math.min(Math.floor(startSec * sr), Math.max(0, buffer.length - 1)));
+  const len = Math.min(Math.floor(WINDOW_SEC * sr), buffer.length - start);
+  const mono = new Float32Array(len);
+  const chans = buffer.numberOfChannels;
+  for (let c = 0; c < chans; c++) {
+    const data = buffer.getChannelData(c);
+    for (let i = 0; i < len; i++) mono[i] += data[start + i] / chans;
+  }
+  return { samples: mono, sampleRate: sr, start, len };
+}
+
+async function run(startSec) {
+  if (!S.file || S.busy) return;
+  S.busy = true;
+  stop();
+  el.pick.disabled = true;
+  el.again.disabled = true;
+  el.play.disabled = true;
+  el.copy.disabled = true;
+  el.down.disabled = true;
+  el.up.disabled = true;
+  el.keyValue.textContent = '—';
+  el.bpmValue.textContent = '—';
+  el.keyNote.textContent = '';
+  el.bpmNote.textContent = '';
+  el.shiftKey.textContent = '';
+  el.shift.textContent = '0';
+  el.bar.style.width = '0%';
+  S.result = null;
+  S.shift = 0;
+  el.strip.innerHTML = '';
+  const hint = document.createElement('p');
+  hint.textContent = t('reading');
+  el.strip.append(hint);
+  setStatus(t('reading'));
+
+  let started = performance.now();
+  let ticker = setInterval(() => {
+    const secs = Math.round((performance.now() - started) / 1000);
+    setStatus(t(S.result ? 'analysing' : 'reading') + ' ' + secs + t('second'));
+  }, 500);
 
   try {
     const win = await decodeWindow(S.file, startSec);
@@ -195,8 +378,7 @@ async function run(startSec) {
     S.result = result;
     S.shift = 0;
     render();
-    const total = ((performance.now() - started) / 1000).toFixed(1);
-    setStatus(t('part') + ' \u2066' + fmt(S.start) + '–' + fmt(S.start + S.len) + '\u2069 · ' + total + t('second'), 'ok');
+    setStatus('');
   } catch (err) {
     const message = String((err && err.message) || err);
     const outOfMemory = /memory|allocat|RangeError/i.test(message);
