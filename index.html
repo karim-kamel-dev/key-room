@@ -52,12 +52,12 @@ h2{font-size:15px;font-weight:600;line-height:1.2}
 .chords{padding:10px 11px 9px;display:grid;gap:8px}
 .chords-top{justify-content:space-between}
 .chords-actions{gap:6px}
-.strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-height:52px;padding-bottom:2px;scroll-behavior:smooth}
+.strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-height:52px;padding-bottom:2px;scroll-behavior:smooth;mask-image:linear-gradient(90deg,#000 88%,transparent)}
 .strip::-webkit-scrollbar{display:none}
 .strip p{color:var(--muted);font-size:12px;align-self:center;margin:auto}
 .chip{border:1px solid #333b40;background:#1c2328;border-radius:10px;padding:6px 9px;min-width:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex:0 0 auto;transition:background .15s,border-color .15s}
 .chip b{font:600 15px/1.1 var(--mono);direction:ltr;unicode-bidi:isolate}
-.chip s{text-decoration:none;font:10px/1 var(--mono);color:var(--muted);direction:ltr}
+.chip .ct{font:10px/1 var(--mono);color:var(--muted);direction:ltr}
 .chip.on{background:#3a3115;border-color:#8d7430}
 .chip.on b{color:#ffe6a8}
 .chip.nc b{color:#6d7d84}
@@ -138,10 +138,10 @@ dialog textarea{width:100%;min-height:150px;margin-top:10px;background:#12181b;c
     </div>
   </section>
 
-  <section class="chords" aria-labelledby="chords-title">
+  <section class="chords" aria-labelledby="chords-label">
     <div class="chords-top">
       <div>
-        <span class="micro" data-t="chordsLabel">الكوردات</span>
+        <span class="micro" id="chords-label" data-t="chordsLabel">الكوردات</span>
         <h2 id="chords-title">—</h2>
       </div>
       <div class="chords-actions">
