@@ -243,8 +243,8 @@ function render() {
   const confidence = r.key.confidence ?? 0;
   if (confidence < 0.8) {
     const relative = r.key.mode === 'minor'
-      ? NOTES[(r.key.root + 3) % 12] + ' major'
-      : NOTES[(r.key.root + 9) % 12] + ' minor';
+      ? NOTES[(shiftRoot(r.key.root) + 3) % 12] + ' major'
+      : NOTES[(shiftRoot(r.key.root) + 9) % 12] + ' minor';
     el.keyNote.textContent = t('near');
     const span = document.createElement('span');
     span.dir = 'ltr';
